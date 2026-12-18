@@ -73,7 +73,9 @@
   .card.active {
     border-color: #ffd76e;
     box-shadow: 0 0 18px rgba(255,215,110,.45);
+    background: rgba(0,0,0,.32);
   }
+  .card.moi { background: rgba(0,0,0,.32); }
   .card.out { opacity: .55; filter: grayscale(.6); }
   .card h2 { font-size: 1.3rem; color: #fff; }
   .card h2 .badge { font-size: 1.2em; }
@@ -142,10 +144,16 @@
     text-decoration-thickness: 3px;
     text-decoration-color: #ff5252;
   }
-  .clavier button.autre-ltr {
-    background: rgba(255,255,255,.12);
-    color: rgba(255,255,255,.35);
-    box-shadow: none;
+  .clavier button.autre-ltr::before {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: 4px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #ffd76e;
+    box-shadow: 0 0 5px rgba(255,215,110,.9);
   }
 
   .actions { text-align: center; margin-top: 18px; }
@@ -373,6 +381,12 @@
     svg.innerHTML = html;
   }
 
+  function lettreTrouveePour(inf, qui) {
+    if (!inf) return false;
+    if (qui === null) return inf.thomas === 'found' || inf.charlotte === 'found';
+    return inf[qui] === 'found';
+  }
+
   function rendre() {
     if (!etat) {
       elPhrase.innerHTML = '<span class="ltr">…</span>';
@@ -387,6 +401,7 @@
       var carte = document.getElementById('card-' + id);
       carte.classList.toggle('active', !etat.finie && etat.courant === id && !j.elimine);
       carte.classList.toggle('out', j.elimine);
+      carte.classList.toggle('moi', moi === id);
       document.getElementById('found-' + id).textContent = j.trouvees;
       dessinerPendu(id, j.erreurs, j.elimine);
       document.getElementById('status-' + id).textContent =
@@ -399,7 +414,7 @@
       var b = base(c);
       if (b >= 'a' && b <= 'z') {
         var inf = etat.lettres[b];
-        var trouvee = !!(inf && inf.etat === 'found' && (moi === null || inf.par === moi));
+        var trouvee = lettreTrouveePour(inf, moi);
         html += '<span class="ltr' + (trouvee ? ' found' : '') + '">' + (trouvee ? c : '_') + '</span>';
       } else if (c === ' ') {
         html += '<span class="space"></span>';
@@ -410,21 +425,20 @@
     elPhrase.innerHTML = html;
 
     var aMonTour = !etat.finie && (moi === null || etat.courant === moi);
+    var autre = moi === 'thomas' ? 'charlotte' : (moi === 'charlotte' ? 'thomas' : null);
     var khtml = '';
     for (var k = 0; k < 26; k++) {
       var L = String.fromCharCode(65 + k);
       var lb = L.toLowerCase();
       var info = etat.lettres[lb];
       var cls = 'ltr-k';
-      var disabled = false;
-      if (info) {
-        var mienne = (moi === null) || (info.par === moi);
-        if (info.etat === 'found' && mienne) cls += ' found-ltr';
-        else if (info.etat === 'missed' && mienne) cls += ' missed-ltr';
-        else if (!mienne) cls += ' autre-ltr';
+      var disabled = !aMonTour;
+      if (info && (moi === null || info[moi])) {
+        if (lettreTrouveePour(info, moi)) cls += ' found-ltr';
+        else cls += ' missed-ltr';
         disabled = true;
-      } else if (!aMonTour) {
-        disabled = true;
+      } else if (info && autre && info[autre]) {
+        cls += ' autre-ltr';
       }
       khtml += '<button data-l="' + lb + '" class="' + cls + '"' + (disabled ? ' disabled' : '') + '>' + L + '</button>';
     }
@@ -486,7 +500,7 @@
       var b = base(PHRASE[i]);
       if (b >= 'a' && b <= 'z') {
         var inf = etat.lettres[b];
-        if (!(inf && inf.etat === 'found' && inf.par === id)) return false;
+        if (!(inf && inf[id] === 'found')) return false;
       }
     }
     return true;
@@ -518,13 +532,15 @@
   function jouerLettre(lettre, par) {
     if (etat.finie || etat.courant !== par) return;
     var b = lettre.toLowerCase();
-    if (b < 'a' || b > 'z' || etat.lettres[b]) return;
+    if (b < 'a' || b > 'z') return;
+    if (etat.lettres[b] && etat.lettres[b][par]) return;
     var j = etat.joueurs[par];
     var n = 0;
     for (var i = 0; i < PHRASE.length; i++) {
       if (base(PHRASE[i]) === b) n++;
     }
-    etat.lettres[b] = { etat: n > 0 ? 'found' : 'missed', par: par };
+    if (!etat.lettres[b]) etat.lettres[b] = {};
+    etat.lettres[b][par] = n > 0 ? 'found' : 'missed';
     if (n > 0) {
       j.trouvees += n;
       etat.message = {
