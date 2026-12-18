@@ -170,17 +170,6 @@
     text-decoration-thickness: 3px;
     text-decoration-color: #ff5252;
   }
-  .clavier button.autre-ltr::before {
-    content: '';
-    position: absolute;
-    top: -4px;
-    left: 4px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #ffd76e;
-    box-shadow: 0 0 5px rgba(255,215,110,.9);
-  }
 
   .actions { text-align: center; margin-top: 18px; }
   .btn-trouve {
@@ -487,7 +476,6 @@
     elPhrase.innerHTML = html;
 
     var aMonTour = !etat.finie && !etat.traineau && (moi === null || etat.courant === moi);
-    var autre = moi === 'thomas' ? 'charlotte' : (moi === 'charlotte' ? 'thomas' : null);
     var khtml = '';
     for (var k = 0; k < 26; k++) {
       var L = String.fromCharCode(65 + k);
@@ -499,8 +487,6 @@
         if (lettreTrouveePour(info, moi)) cls += ' found-ltr';
         else cls += ' missed-ltr';
         disabled = true;
-      } else if (info && autre && info[autre]) {
-        cls += ' autre-ltr';
       }
       khtml += '<button data-l="' + lb + '" class="' + cls + '"' + (disabled ? ' disabled' : '') + '>' + L + '</button>';
     }
