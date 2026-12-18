@@ -241,6 +241,25 @@
     color: #fff; cursor: pointer;
   }
   .confetti { font-size: 1.6rem; letter-spacing: 8px; }
+
+  #traineau {
+    position: fixed;
+    top: 28vh;
+    left: -35vw;
+    font-size: clamp(3rem, 12vw, 7rem);
+    z-index: 5;
+    pointer-events: none;
+    white-space: nowrap;
+    filter: drop-shadow(0 6px 12px rgba(0,0,0,.5));
+    animation: traverser 9s linear forwards;
+  }
+  @keyframes traverser {
+    0%   { transform: translate(0, 0); }
+    25%  { transform: translate(45vw, -3vh); }
+    50%  { transform: translate(90vw, 2vh); }
+    75%  { transform: translate(135vw, -2vh); }
+    100% { transform: translate(180vw, 0); }
+  }
 </style>
 </head>
 <body>
@@ -336,6 +355,7 @@
       finie: false,
       gagnant: null,
       perdue: false,
+      traineau: null,
       message: { par: null, auteur: '❄️ Nouvelle partie ! Thomas commence. Bonne chance ! 🎄', autre: '❄️ Nouvelle partie ! Thomas commence. Bonne chance ! 🎄', bad: false }
     };
   }
@@ -424,7 +444,7 @@
     }
     elPhrase.innerHTML = html;
 
-    var aMonTour = !etat.finie && (moi === null || etat.courant === moi);
+    var aMonTour = !etat.finie && !etat.traineau && (moi === null || etat.courant === moi);
     var autre = moi === 'thomas' ? 'charlotte' : (moi === 'charlotte' ? 'thomas' : null);
     var khtml = '';
     for (var k = 0; k < 26; k++) {
@@ -453,8 +473,12 @@
 
     var msg = etat.message;
     var pourMoi = (moi === null || msg.par === null || msg.par === moi);
-    elMessage.textContent = pourMoi ? msg.auteur : msg.autre;
-    elMessage.classList.toggle('bad', !!msg.bad && pourMoi);
+    var texteMsg = pourMoi ? msg.auteur : msg.autre;
+    if (etat.traineau) {
+      texteMsg = '🎅✨ Le traîneau du Père Noël traverse le ciel… un instant de magie ! ✨🦌';
+    }
+    elMessage.textContent = texteMsg;
+    elMessage.classList.toggle('bad', !!msg.bad && pourMoi && !etat.traineau);
 
     btnTrouve.disabled = !aMonTour;
     document.getElementById('devine-label').textContent =
@@ -530,7 +554,7 @@
   }
 
   function jouerLettre(lettre, par) {
-    if (etat.finie || etat.courant !== par) return;
+    if (etat.finie || etat.traineau || etat.courant !== par) return;
     var b = lettre.toLowerCase();
     if (b < 'a' || b > 'z') return;
     if (etat.lettres[b] && etat.lettres[b][par]) return;
@@ -575,7 +599,7 @@
   }
 
   function tenterPhrase(texte, par) {
-    if (etat.finie || etat.courant !== par) return;
+    if (etat.finie || etat.traineau || etat.courant !== par) return;
     if (normaliser(texte) === normaliser(PHRASE)) {
       etat.finie = true;
       etat.gagnant = par;
@@ -605,8 +629,46 @@
   }
 
   function recommencerPartie() {
+    clearTimeout(timerTraineau);
+    clearTimeout(timerFinTraineau);
+    supprimerTraineau();
     etat = etatInitial();
+    demarrerTraineau();
     diffuser();
+  }
+
+  var timerTraineau = null;
+  var timerFinTraineau = null;
+  var traineauVu = null;
+
+  function demarrerTraineau() {
+    clearTimeout(timerTraineau);
+    timerTraineau = setTimeout(lancerTraineau, 20000);
+  }
+
+  function lancerTraineau() {
+    etat.traineau = Date.now();
+    animerTraineau();
+    diffuser();
+    clearTimeout(timerFinTraineau);
+    timerFinTraineau = setTimeout(function () {
+      etat.traineau = null;
+      diffuser();
+    }, 9500);
+  }
+
+  function animerTraineau() {
+    supprimerTraineau();
+    var t = document.createElement('div');
+    t.id = 'traineau';
+    t.textContent = '🎅🛷🦌🦌🦌🦌✨';
+    document.body.appendChild(t);
+    setTimeout(supprimerTraineau, 9600);
+  }
+
+  function supprimerTraineau() {
+    var old = document.getElementById('traineau');
+    if (old) old.remove();
   }
 
   function diffuser() {
@@ -623,6 +685,7 @@
   elClavier.addEventListener('click', function (e) {
     var btn = e.target.closest('button[data-l]');
     if (!btn || btn.disabled) return;
+    if (!etat || etat.traineau) return;
     var lettre = btn.getAttribute('data-l');
     if (moi === null) {
       jouerLettre(lettre, etat.courant);
@@ -633,7 +696,7 @@
   });
 
   btnTrouve.addEventListener('click', function () {
-    if (!etat || etat.finie) return;
+    if (!etat || etat.finie || etat.traineau) return;
     zoneDevine.style.display = 'block';
     champDevine.focus();
   });
@@ -718,6 +781,10 @@
       });
       c.on('data', function (s) {
         etat = s;
+        if (s.traineau && s.traineau !== traineauVu) {
+          traineauVu = s.traineau;
+          animerTraineau();
+        }
         rendre();
       });
       c.on('close', function () {
@@ -760,6 +827,7 @@
     etat = etatInitial();
     rendre();
     if (moi) initReseau();
+    demarrerTraineau();
   } else {
     rendre();
     initReseau();
