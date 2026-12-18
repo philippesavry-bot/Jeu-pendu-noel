@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎄 Le Pendu de Noël — Thomas &amp; Charlotte</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #0b1d3a 0%, #143a5c 45%, #1d5c50 100%);
+    color: #fff;
+    overflow-x: hidden;
+    padding-bottom: 30px;
+  }
+  .snowflake {
+    position: fixed;
+    top: -5vh;
+    color: #fff;
+    opacity: .8;
+    pointer-events: none;
+    animation: fall linear infinite;
+    z-index: 0;
+    text-shadow: 0 0 6px rgba(255,255,255,.6);
+  }
+  @keyframes fall {
+    0%   { transform: translateY(-5vh) rotate(0deg); }
+    100% { transform: translateY(110vh) rotate(360deg); }
+  }
+  .wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 14px; }
+  header { text-align: center; margin-bottom: 12px; }
+  h1 {
+    font-size: clamp(1.5rem, 5vw, 2.4rem);
+    color: #ffd76e;
+    text-shadow: 0 2px 8px rgba(0,0,0,.6);
+  }
+  h1 .santa { font-size: 1.2em; }
+  .tour {
+    margin-top: 6px;
+    font-size: clamp(1rem, 3.5vw, 1.3rem);
+    background: rgba(255,255,255,.12);
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.25);
+  }
+  .tour b { color: #ffd76e; }
+
+  .players { display: flex; gap: 12px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
+  .card {
+    flex: 1 1 260px;
+    max-width: 360px;
+    background: rgba(255,255,255,.10);
+    border: 2px solid rgba(255,255,255,.25);
+    border-radius: 16px;
+    padding: 10px;
+    text-align: center;
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .card.active {
+    border-color: #ffd76e;
+    box-shadow: 0 0 18px rgba(255,215,110,.45);
+  }
+  .card.out { opacity: .55; filter: grayscale(.6); }
+  .card h2 { font-size: 1.3rem; color: #fff; }
+  .card h2 .badge { font-size: 1.2em; }
+  .score { font-size: .95rem; margin: 4px 0; color: #d9f7ff; }
+  .score b { color: #ffd76e; font-size: 1.1em; }
+  .card svg { width: 130px; height: 150px; }
+  .card.out .status { color: #ff8a80; font-weight: bold; }
+
+  .phrase-box {
+    background: rgba(255,255,255,.10);
+    border: 2px dashed rgba(255,215,110,.6);
+    border-radius: 16px;
+    padding: 16px 12px;
+    text-align: center;
+    line-height: 2.2;
+    font-size: clamp(1.05rem, 3.6vw, 1.5rem);
+    font-weight: bold;
+    letter-spacing: 2px;
+  }
+  .ltr { display: inline-block; min-width: .95em; color: #7fd8ff; }
+  .ltr.found { color: #ffd76e; text-shadow: 0 0 8px rgba(255,215,110,.5); }
+  .space { display: inline-block; width: .8em; }
+
+  .clavier {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 7px;
+    max-width: 480px;
+    margin: 14px auto 0;
+  }
+  .clavier button {
+    font-family: inherit;
+    font-size: 1.15rem;
+    font-weight: bold;
+    padding: 10px 0;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #e53935, #b71c1c);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #7f1010;
+    transition: transform .1s;
+  }
+  .clavier button:active { transform: translateY(2px); box-shadow: 0 1px 0 #7f1010; }
+  .clavier button:disabled { background: rgba(255,255,255,.15); color: rgba(255,255,255,.4); box-shadow: none; cursor: default; }
+  .clavier button.found-ltr { background: linear-gradient(180deg, #43a047, #1b5e20); box-shadow: 0 3px 0 #0d3d11; }
+
+  .actions { text-align: center; margin-top: 18px; }
+  .btn-trouve {
+    font-family: inherit;
+    font-size: clamp(1.05rem, 4vw, 1.35rem);
+    font-weight: bold;
+    padding: 14px 26px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffd76e, #f0a500);
+    color: #4a2800;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #b57b00, 0 0 20px rgba(255,215,110,.4);
+  }
+  .btn-trouve:active { transform: translateY(2px); box-shadow: 0 2px 0 #b57b00; }
+  .btn-trouve:disabled { opacity: .5; cursor: default; }
+  #replay-top {
+    position: absolute; top: 10px; right: 10px;
+    font-size: 1.4rem;
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.3);
+    border-radius: 50%;
+    width: 44px; height: 44px;
+    cursor: pointer;
+    color: #fff;
+  }
+
+  .message {
+    text-align: center;
+    min-height: 1.6em;
+    margin-top: 12px;
+    font-size: clamp(1rem, 3.5vw, 1.2rem);
+    font-weight: bold;
+    color: #ffe9b3;
+  }
+  .message.bad { color: #ff8a80; }
+
+  #devine {
+    display: none;
+    text-align: center;
+    margin-top: 12px;
+  }
+  #devine input {
+    font-family: inherit;
+    font-size: 1.05rem;
+    padding: 10px 12px;
+    width: min(90%, 480px);
+    border-radius: 10px;
+    border: 2px solid #ffd76e;
+    background: rgba(255,255,255,.95);
+    color: #222;
+  }
+  #devine .row { margin-top: 10px; display: flex; gap: 10px; justify-content: center; }
+  #devine button {
+    font-family: inherit; font-weight: bold; font-size: 1rem;
+    padding: 10px 20px; border: none; border-radius: 10px; cursor: pointer;
+  }
+  #devine .ok { background: #43a047; color: #fff; }
+  #devine .annuler { background: rgba(255,255,255,.2); color: #fff; }
+
+  #overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(4, 12, 28, .88);
+    z-index: 10;
+    text-align: center;
+    padding-top: 14vh;
+  }
+  #overlay .panneau {
+    display: inline-block;
+    background: rgba(255,255,255,.10);
+    border: 3px solid #ffd76e;
+    border-radius: 20px;
+    padding: 30px 26px;
+    max-width: 90%;
+  }
+  #overlay .emoji { font-size: 4rem; }
+  #overlay h2 { font-size: clamp(1.6rem, 6vw, 2.6rem); color: #ffd76e; margin: 10px 0; }
+  #overlay p { font-size: 1.2rem; margin-bottom: 18px; }
+  #overlay button {
+    font-family: inherit; font-size: 1.15rem; font-weight: bold;
+    padding: 12px 28px; border: none; border-radius: 999px;
+    background: linear-gradient(180deg, #e53935, #b71c1c);
+    color: #fff; cursor: pointer;
+  }
+  .confetti { font-size: 1.6rem; letter-spacing: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button id="replay-top" title="Recommencer la partie">🔄</button>
+  <header>
+    <h1><span class="santa">🎅</span> Le Pendu de Noël <span class="santa">🎄</span></h1>
+    <div class="tour" id="tour"></div>
+  </header>
+
+  <div class="players">
+    <div class="card" id="card-thomas">
+      <h2><span class="badge">🧒</span> Thomas</h2>
+      <div class="score">Lettres trouvées : <b id="found-thomas">0</b></div>
+      <svg id="svg-thomas" viewBox="0 0 100 120"></svg>
+      <div class="status" id="status-thomas"></div>
+    </div>
+    <div class="card" id="card-charlotte">
+      <h2><span class="badge">👧</span> Charlotte</h2>
+      <div class="score">Lettres trouvées : <b id="found-charlotte">0</b></div>
+      <svg id="svg-charlotte" viewBox="0 0 100 120"></svg>
+      <div class="status" id="status-charlotte"></div>
+    </div>
+  </div>
+
+  <div class="phrase-box" id="phrase"></div>
+  <div class="clavier" id="clavier"></div>
+  <div class="message" id="message"></div>
+
+  <div id="devine">
+    <p style="margin-bottom:8px">✍️ Écris la phrase complète :</p>
+    <input type="text" id="devine-input" autocomplete="off" placeholder="Pour votre cadeau de Noël…">
+    <div class="row">
+      <button class="ok" id="devine-ok">Valider</button>
+      <button class="annuler" id="devine-annuler">Annuler</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-trouve" id="btn-trouve">🎁 J'ai trouvé la phrase !</button>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="panneau">
+    <div class="emoji" id="ov-emoji"></div>
+    <h2 id="ov-titre"></h2>
+    <p id="ov-texte"></p>
+    <div class="confetti" id="ov-confetti"></div>
+    <br>
+    <button id="ov-replay">🔄 Rejouer</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var PHRASE = "Pour votre cadeau de Noël cette année, vous venez de percevoir un virement";
+  var MAX_ERREURS = 7;
+
+  var PARTS = [
+    '<line x1="12" y1="112" x2="58" y2="112"/>',
+    '<line x1="25" y1="112" x2="25" y2="12"/>',
+    '<line x1="25" y1="12" x2="70" y2="12"/><line x1="70" y1="12" x2="70" y2="27"/>',
+    '<circle cx="70" cy="36" r="9"/><path d="M61,32 L70,19 L79,32 Z" fill="#e53935" stroke="#b71c1c" stroke-width="1.5"/><circle cx="70" cy="18" r="2.5" fill="#fff"/>',
+    '<line x1="70" y1="45" x2="70" y2="76"/>',
+    '<line x1="70" y1="52" x2="57" y2="66"/><line x1="70" y1="52" x2="83" y2="66"/>',
+    '<line x1="70" y1="76" x2="59" y2="94"/><line x1="70" y1="76" x2="81" y2="94"/>'
+  ];
+  var VISAGE = '<circle cx="67" cy="35" r="1.3" fill="#3e2723" stroke="none"/><circle cx="73" cy="35" r="1.3" fill="#3e2723" stroke="none"/><path d="M66,41 Q70,38 74,41" fill="none" stroke="#3e2723" stroke-width="1.2"/>';
+
+  var joueurs = {
+    thomas:    { nom: 'Thomas',    emoji: '🧒', trouvees: 0, erreurs: 0, elimine: false },
+    charlotte: { nom: 'Charlotte', emoji: '👧', trouvees: 0, erreurs: 0, elimine: false }
+  };
+  var ordre = ['thomas', 'charlotte'];
+  var courant = 'thomas';
+  var lettresDevinees = {};
+  var partieFinie = false;
+  var gagnant = null;
+
+  function base(c) {
+    var n = c.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return n.toLowerCase();
+  }
+  function normaliser(s) {
+    return base(s).replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  var elPhrase = document.getElementById('phrase');
+  var elClavier = document.getElementById('clavier');
+  var elMessage = document.getElementById('message');
+  var elTour = document.getElementById('tour');
+
+  function construireClavier() {
+    var html = '';
+    for (var i = 0; i < 26; i++) {
+      var L = String.fromCharCode(65 + i);
+      var cls = 'ltr-k';
+      if (lettresDevinees[L.toLowerCase()]) {
+        cls += ' found-ltr';
+      }
+      html += '<button data-l="' + L.toLowerCase() + '" class="' + cls + '">' + L + '</button>';
+    }
+    elClavier.innerHTML = html;
+  }
+
+  function afficherPhrase() {
+    var html = '';
+    for (var i = 0; i < PHRASE.length; i++) {
+      var c = PHRASE[i];
+      var b = base(c);
+      if (b >= 'a' && b <= 'z') {
+        var trouvee = !!lettresDevinees[b];
+        html += '<span class="ltr' + (trouvee ? ' found' : '') + '">' + (trouvee ? c : '_') + '</span>';
+      } else if (c === ' ') {
+        html += '<span class="space"></span>';
+      } else {
+        html += '<span class="ltr found">' + c + '</span>';
+      }
+    }
+    elPhrase.innerHTML = html;
+  }
+
+  function dessinerPendu(id, erreurs, elimine) {
+    var svg = document.getElementById('svg-' + id);
+    var html = '<g stroke="#3e2723" stroke-width="3" stroke-linecap="round" fill="none">';
+    for (var i = 0; i < erreurs && i < PARTS.length; i++) {
+      html += '<g>' + PARTS[i] + '</g>';
+    }
+    html += '</g>';
+    if (elimine) {
+      html += '<g>' + VISAGE + '</g>';
+    }
+    svg.innerHTML = html;
+  }
+
+  function prochainJoueur() {
+    var vivants = ordre.filter(function (id) { return !joueurs[id].elimine; });
+    if (vivants.length === 0) return null;
+    var idx = ordre.indexOf(courant);
+    for (var k = 1; k <= ordre.length; k++) {
+      var candidat = ordre[(idx + k) % ordre.length];
+      if (!joueurs[candidat].elimine) return candidat;
+    }
+    return vivants[0];
+  }
+
+  function afficherTour() {
+    if (partieFinie) { elTour.innerHTML = 'Partie terminée'; return; }
+    var j = joueurs[courant];
+    elTour.innerHTML = '🎯 Au tour de <b>' + j.nom + '</b> !';
+  }
+
+  function rafraichirCartes() {
+    ordre.forEach(function (id) {
+      var j = joueurs[id];
+      var carte = document.getElementById('card-' + id);
+      carte.classList.toggle('active', !partieFinie && courant === id && !j.elimine);
+      carte.classList.toggle('out', j.elimine);
+      document.getElementById('found-' + id).textContent = j.trouvees;
+      dessinerPendu(id, j.erreurs, j.elimine);
+      document.getElementById('status-' + id).textContent =
+        j.elimine ? '😵 Pendu !' : ('Erreurs : ' + j.erreurs + ' / ' + MAX_ERREURS);
+    });
+  }
+
+  function dire(msg, mauvais) {
+    elMessage.textContent = msg;
+    elMessage.classList.toggle('bad', !!mauvais);
+  }
+
+  function tousReveles() {
+    for (var i = 0; i < PHRASE.length; i++) {
+      var b = base(PHRASE[i]);
+      if (b >= 'a' && b <= 'z' && !lettresDevinees[b]) return false;
+    }
+    return true;
+  }
+
+  function gagner(id, raison) {
+    partieFinie = true;
+    gagnant = id;
+    var j = joueurs[id];
+    document.getElementById('ov-emoji').textContent = '🏆';
+    document.getElementById('ov-titre').textContent = j.nom + ' a gagné !';
+    document.getElementById('ov-texte').textContent = raison;
+    document.getElementById('ov-confetti').textContent = '🎉🎊✨🎁🔔⭐🎉🎊✨🎁🔔⭐';
+    document.getElementById('overlay').style.display = 'block';
+    rafraichirCartes();
+    afficherTour();
+  }
+
+  function perdre() {
+    partieFinie = true;
+    document.getElementById('ov-emoji').textContent = '🎅';
+    document.getElementById('ov-titre').textContent = 'Le pendu a gagné…';
+    document.getElementById('ov-texte').textContent = 'Thomas et Charlotte sont tous les deux pendus ! Pas de cadeau cette année… 😢';
+    document.getElementById('ov-confetti').textContent = '❄️ ❄️ ❄️ ❄️ ❄️ ❄️';
+    document.getElementById('overlay').style.display = 'block';
+    rafraichirCartes();
+    afficherTour();
+  }
+
+  function verifierFin() {
+    if (tousReveles()) {
+      var vivants = ordre.filter(function (id) { return !joueurs[id].elimine; });
+      var heros = vivants.indexOf(courant) !== -1 ? courant : vivants[0];
+      gagner(heros, 'Il a trouvé toutes les lettres de la phrase !');
+      return true;
+    }
+    var vivants2 = ordre.filter(function (id) { return !joueurs[id].elimine; });
+    if (vivants2.length === 0) { perdre(); return true; }
+    return false;
+  }
+
+  function devinerLettre(lettre) {
+    if (partieFinie || lettresDevinees[lettre]) return;
+    lettresDevinees[lettre] = true;
+    var j = joueurs[courant];
+    var n = 0;
+    for (var i = 0; i < PHRASE.length; i++) {
+      if (base(PHRASE[i]) === lettre) n++;
+    }
+    if (n > 0) {
+      j.trouvees += n;
+      dire('🎄 Bravo ' + j.nom + ' ! La lettre « ' + lettre.toUpperCase() + ' » apparaît ' + n + (n > 1 ? ' fois' : ' fois') + ' !');
+    } else {
+      j.erreurs++;
+      if (j.erreurs >= MAX_ERREURS) {
+        j.elimine = true;
+        dire('😈 Dommage ' + j.nom + ', ton pendu est terminé…', true);
+      } else {
+        dire('❄️ Raté, « ' + lettre.toUpperCase() + ' » n\'est pas dans la phrase ! Un trait de plus pour ' + j.nom + '.', true);
+      }
+    }
+    construireClavier();
+    afficherPhrase();
+    rafraichirCartes();
+    if (!verifierFin()) {
+      courant = prochainJoueur();
+      afficherTour();
+      rafraichirCartes();
+    }
+  }
+
+  elClavier.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-l]');
+    if (btn) devinerLettre(btn.getAttribute('data-l'));
+  });
+
+  var zoneDevine = document.getElementById('devine');
+  var champDevine = document.getElementById('devine-input');
+  var btnTrouve = document.getElementById('btn-trouve');
+
+  btnTrouve.addEventListener('click', function () {
+    if (partieFinie) return;
+    zoneDevine.style.display = 'block';
+    champDevine.focus();
+  });
+  document.getElementById('devine-annuler').addEventListener('click', function () {
+    zoneDevine.style.display = 'none';
+    champDevine.value = '';
+  });
+  function validerPhrase() {
+    var saisie = champDevine.value;
+    if (normaliser(saisie) === normaliser(PHRASE)) {
+      zoneDevine.style.display = 'none';
+      gagner(courant, 'Premier à trouver la phrase complète : ' + joueurs[courant].nom + ' ! 🎁');
+    } else if (saisie.trim() === '') {
+      return;
+    } else {
+      var j = joueurs[courant];
+      j.erreurs++;
+      if (j.erreurs >= MAX_ERREURS) j.elimine = true;
+      dire('😬 Ce n\'est pas la bonne phrase ! Un trait de pendu de plus pour ' + j.nom + '.', true);
+      zoneDevine.style.display = 'none';
+      champDevine.value = '';
+      rafraichirCartes();
+      if (!verifierFin()) {
+        courant = prochainJoueur();
+        afficherTour();
+        rafraichirCartes();
+      }
+    }
+  }
+  document.getElementById('devine-ok').addEventListener('click', validerPhrase);
+  champDevine.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') validerPhrase();
+  });
+
+  function recommencer() {
+    ordre.forEach(function (id) {
+      joueurs[id].trouvees = 0;
+      joueurs[id].erreurs = 0;
+      joueurs[id].elimine = false;
+    });
+    courant = 'thomas';
+    lettresDevinees = {};
+    partieFinie = false;
+    gagnant = null;
+    document.getElementById('overlay').style.display = 'none';
+    zoneDevine.style.display = 'none';
+    champDevine.value = '';
+    construireClavier();
+    afficherPhrase();
+    rafraichirCartes();
+    afficherTour();
+    dire('❄️ Nouvelle partie ! Thomas commence. Bonne chance ! 🎄');
+  }
+  document.getElementById('replay-top').addEventListener('click', recommencer);
+  document.getElementById('ov-replay').addEventListener('click', recommencer);
+
+  function neige() {
+    var flocons = ['❄', '❅', '❆', '•'];
+    for (var i = 0; i < 36; i++) {
+      var f = document.createElement('span');
+      f.className = 'snowflake';
+      f.textContent = flocons[Math.floor(Math.random() * flocons.length)];
+      f.style.left = Math.random() * 100 + 'vw';
+      f.style.fontSize = (Math.random() * 14 + 8) + 'px';
+      f.style.opacity = (Math.random() * 0.5 + 0.3).toFixed(2);
+      var duree = (Math.random() * 8 + 7).toFixed(1);
+      f.style.animationDuration = duree + 's';
+      f.style.animationDelay = (-Math.random() * 12).toFixed(1) + 's';
+      document.body.appendChild(f);
+    }
+  }
+
+  neige();
+  recommencer();
+})();
+</script>
+</body>
+</html>
