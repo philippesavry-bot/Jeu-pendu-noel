@@ -278,6 +278,22 @@
     white-space: nowrap;
     filter: drop-shadow(0 6px 12px rgba(0,0,0,.5));
     animation: traverser 9s linear forwards;
+    display: flex;
+    align-items: center;
+    direction: ltr;
+  }
+  #traineau .tr-etoile {
+    font-size: .45em;
+    margin-right: 8px;
+    opacity: .9;
+    animation: scintille 1s ease-in-out infinite alternate;
+  }
+  #traineau .tr-pere { font-size: .85em; }
+  #traineau .tr-traineau { margin-left: -0.5em; }
+  #traineau .tr-renne { margin-left: -3px; }
+  @keyframes scintille {
+    from { opacity: .35; transform: scale(.8); }
+    to   { opacity: 1; transform: scale(1.15); }
   }
   @keyframes traverser {
     0%   { transform: translate(0, 0); }
@@ -596,7 +612,7 @@
       etat.message = {
         par: par,
         auteur: '🎄 Bravo ' + j.nom + ' ! La lettre « ' + b.toUpperCase() + ' » apparaît ' + n + ' fois !',
-        autre: '🎄 ' + j.nom + ' a trouvé une lettre !',
+        autre: '🤫 ' + j.nom + ' a joué son tour…',
         bad: false
       };
     } else {
@@ -673,21 +689,37 @@
   }
 
   function lancerTraineau() {
+    if (etat.finie) return;
     etat.traineau = Date.now();
     animerTraineau();
     diffuser();
     clearTimeout(timerFinTraineau);
-    timerFinTraineau = setTimeout(function () {
-      etat.traineau = null;
-      diffuser();
-    }, 9500);
+    timerFinTraineau = setTimeout(finTraineau, 9500);
+  }
+
+  function finTraineau() {
+    etat.traineau = null;
+    diffuser();
+    if (!etat.finie) {
+      timerTraineau = setTimeout(lancerTraineau, 15000);
+    }
   }
 
   function animerTraineau() {
     supprimerTraineau();
     var t = document.createElement('div');
     t.id = 'traineau';
-    t.textContent = '🎅🛷🦌🦌🦌🦌✨';
+    t.innerHTML =
+      '<span class="tr-etoile">✨</span>' +
+      '<span class="tr-etoile">⭐</span>' +
+      '<span class="tr-etoile">✨</span>' +
+      '<span class="tr-etoile">🌟</span>' +
+      '<span class="tr-pere">🎅</span>' +
+      '<span class="tr-traineau">🛷</span>' +
+      '<span class="tr-renne">🦌</span>' +
+      '<span class="tr-renne">🦌</span>' +
+      '<span class="tr-renne">🦌</span>' +
+      '<span class="tr-renne">🦌</span>';
     document.body.appendChild(t);
     setTimeout(supprimerTraineau, 9600);
   }
