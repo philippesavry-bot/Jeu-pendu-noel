@@ -73,9 +73,35 @@
   .card.active {
     border-color: #ffd76e;
     box-shadow: 0 0 18px rgba(255,215,110,.45);
-    background: rgba(0,0,0,.32);
+    background: rgba(18, 58, 24, .55);
   }
   .card.moi { background: rgba(0,0,0,.32); }
+  .card h2 .plaque {
+    position: relative;
+    display: inline-block;
+    padding: 3px 14px;
+    border-radius: 8px;
+  }
+  .card.moi h2 .plaque {
+    border: 3px solid #e6b84c;
+    outline: 2px solid #8a6a1f;
+    outline-offset: 2px;
+    background: rgba(0,0,0,.35);
+    box-shadow: 0 0 14px rgba(255,215,110,.45);
+  }
+  .card.moi h2 .plaque::before,
+  .card.moi h2 .plaque::after {
+    content: '';
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff9e9e, #c62828 65%, #7f1010);
+    box-shadow: 0 1px 3px rgba(0,0,0,.7);
+    z-index: 1;
+  }
+  .card.moi h2 .plaque::before { top: -8px; left: -8px; }
+  .card.moi h2 .plaque::after { top: -12px; left: 7px; }
   .card.out { opacity: .55; filter: grayscale(.6); }
   .card h2 { font-size: 1.3rem; color: #fff; }
   .card h2 .badge { font-size: 1.2em; }
@@ -273,13 +299,13 @@
 
   <div class="players">
     <div class="card" id="card-thomas">
-      <h2><span class="badge">🧒</span> Thomas</h2>
+      <h2><span class="badge">🧒</span> <span class="plaque">Thomas</span></h2>
       <div class="score">Lettres trouvées : <b id="found-thomas">0</b></div>
       <svg id="svg-thomas" viewBox="0 0 100 120"></svg>
       <div class="status" id="status-thomas"></div>
     </div>
     <div class="card" id="card-charlotte">
-      <h2><span class="badge">👧</span> Charlotte</h2>
+      <h2><span class="badge">👧</span> <span class="plaque">Charlotte</span></h2>
       <div class="score">Lettres trouvées : <b id="found-charlotte">0</b></div>
       <svg id="svg-charlotte" viewBox="0 0 100 120"></svg>
       <div class="status" id="status-charlotte"></div>
