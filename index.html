@@ -107,7 +107,29 @@
   }
   .clavier button:active { transform: translateY(2px); box-shadow: 0 1px 0 #7f1010; }
   .clavier button:disabled { background: rgba(255,255,255,.15); color: rgba(255,255,255,.4); box-shadow: none; cursor: default; }
-  .clavier button.found-ltr { background: linear-gradient(180deg, #43a047, #1b5e20); box-shadow: 0 3px 0 #0d3d11; }
+  .clavier button.found-ltr {
+    background: linear-gradient(180deg, #43a047, #1b5e20);
+    box-shadow: 0 3px 0 #0d3d11;
+    position: relative;
+    color: #fff;
+  }
+  .clavier button.found-ltr::after {
+    content: '✓';
+    position: absolute;
+    top: -7px;
+    right: 3px;
+    font-size: .85rem;
+    color: #c8ffc8;
+    text-shadow: 0 0 4px #000;
+  }
+  .clavier button.missed-ltr {
+    background: rgba(255,255,255,.15);
+    color: rgba(255,255,255,.45);
+    box-shadow: none;
+    text-decoration: line-through;
+    text-decoration-thickness: 3px;
+    text-decoration-color: #ff5252;
+  }
 
   .actions { text-align: center; margin-top: 18px; }
   .btn-trouve {
@@ -293,9 +315,12 @@
     var html = '';
     for (var i = 0; i < 26; i++) {
       var L = String.fromCharCode(65 + i);
+      var st = lettresDevinees[L.toLowerCase()];
       var cls = 'ltr-k';
-      if (lettresDevinees[L.toLowerCase()]) {
+      if (st === 'found') {
         cls += ' found-ltr';
+      } else if (st === 'missed') {
+        cls += ' missed-ltr';
       }
       html += '<button data-l="' + L.toLowerCase() + '" class="' + cls + '">' + L + '</button>';
     }
@@ -308,7 +333,7 @@
       var c = PHRASE[i];
       var b = base(c);
       if (b >= 'a' && b <= 'z') {
-        var trouvee = !!lettresDevinees[b];
+        var trouvee = lettresDevinees[b] === 'found';
         html += '<span class="ltr' + (trouvee ? ' found' : '') + '">' + (trouvee ? c : '_') + '</span>';
       } else if (c === ' ') {
         html += '<span class="space"></span>';
@@ -370,7 +395,7 @@
   function tousReveles() {
     for (var i = 0; i < PHRASE.length; i++) {
       var b = base(PHRASE[i]);
-      if (b >= 'a' && b <= 'z' && !lettresDevinees[b]) return false;
+      if (b >= 'a' && b <= 'z' && lettresDevinees[b] !== 'found') return false;
     }
     return true;
   }
@@ -413,12 +438,12 @@
 
   function devinerLettre(lettre) {
     if (partieFinie || lettresDevinees[lettre]) return;
-    lettresDevinees[lettre] = true;
     var j = joueurs[courant];
     var n = 0;
     for (var i = 0; i < PHRASE.length; i++) {
       if (base(PHRASE[i]) === lettre) n++;
     }
+    lettresDevinees[lettre] = n > 0 ? 'found' : 'missed';
     if (n > 0) {
       j.trouvees += n;
       dire('🎄 Bravo ' + j.nom + ' ! La lettre « ' + lettre.toUpperCase() + ' » apparaît ' + n + (n > 1 ? ' fois' : ' fois') + ' !');
