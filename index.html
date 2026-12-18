@@ -328,7 +328,7 @@
       finie: false,
       gagnant: null,
       perdue: false,
-      message: { texte: '❄️ Nouvelle partie ! Thomas commence. Bonne chance ! 🎄', bad: false }
+      message: { par: null, auteur: '❄️ Nouvelle partie ! Thomas commence. Bonne chance ! 🎄', autre: '❄️ Nouvelle partie ! Thomas commence. Bonne chance ! 🎄', bad: false }
     };
   }
 
@@ -399,7 +399,7 @@
       var b = base(c);
       if (b >= 'a' && b <= 'z') {
         var inf = etat.lettres[b];
-        var trouvee = !!(inf && inf.etat === 'found');
+        var trouvee = !!(inf && inf.etat === 'found' && (moi === null || inf.par === moi));
         html += '<span class="ltr' + (trouvee ? ' found' : '') + '">' + (trouvee ? c : '_') + '</span>';
       } else if (c === ' ') {
         html += '<span class="space"></span>';
@@ -437,8 +437,10 @@
       elTour.innerHTML = '🎯 Au tour de <b>' + jc.nom + '</b> !';
     }
 
-    elMessage.textContent = etat.message.texte;
-    elMessage.classList.toggle('bad', !!etat.message.bad);
+    var msg = etat.message;
+    var pourMoi = (moi === null || msg.par === null || msg.par === moi);
+    elMessage.textContent = pourMoi ? msg.auteur : msg.autre;
+    elMessage.classList.toggle('bad', !!msg.bad && pourMoi);
 
     btnTrouve.disabled = !aMonTour;
     document.getElementById('devine-label').textContent =
@@ -479,28 +481,33 @@
     return vivants[0];
   }
 
-  function tousRevelesEtat() {
+  function joueurComplet(id) {
     for (var i = 0; i < PHRASE.length; i++) {
       var b = base(PHRASE[i]);
       if (b >= 'a' && b <= 'z') {
         var inf = etat.lettres[b];
-        if (!(inf && inf.etat === 'found')) return false;
+        if (!(inf && inf.etat === 'found' && inf.par === id)) return false;
       }
     }
     return true;
   }
 
   function verifierFinEtat() {
-    if (tousRevelesEtat()) {
-      var vivants = ordre().filter(function (id) { return !etat.joueurs[id].elimine; });
-      var heros = vivants.indexOf(etat.courant) !== -1 ? etat.courant : vivants[0];
-      etat.finie = true;
-      etat.gagnant = heros || etat.courant;
-      etat.message = { texte: '🎉 Toutes les lettres ont été trouvées !', bad: false };
-      return true;
+    var vivants = ordre().filter(function (id) { return !etat.joueurs[id].elimine; });
+    for (var k = 0; k < vivants.length; k++) {
+      if (joueurComplet(vivants[k])) {
+        etat.finie = true;
+        etat.gagnant = vivants[k];
+        etat.message = {
+          par: null,
+          auteur: '🎉 ' + etat.joueurs[vivants[k]].nom + ' a retrouvé toute la phrase !',
+          autre: '🎉 ' + etat.joueurs[vivants[k]].nom + ' a retrouvé toute la phrase !',
+          bad: false
+        };
+        return true;
+      }
     }
-    var vivants2 = ordre().filter(function (id) { return !etat.joueurs[id].elimine; });
-    if (vivants2.length === 0) {
+    if (vivants.length === 0) {
       etat.finie = true;
       etat.perdue = true;
       return true;
@@ -520,14 +527,29 @@
     etat.lettres[b] = { etat: n > 0 ? 'found' : 'missed', par: par };
     if (n > 0) {
       j.trouvees += n;
-      etat.message = { texte: '🎄 Bravo ' + j.nom + ' ! La lettre « ' + b.toUpperCase() + ' » apparaît ' + n + ' fois !', bad: false };
+      etat.message = {
+        par: par,
+        auteur: '🎄 Bravo ' + j.nom + ' ! La lettre « ' + b.toUpperCase() + ' » apparaît ' + n + ' fois !',
+        autre: '🎄 ' + j.nom + ' a trouvé une lettre !',
+        bad: false
+      };
     } else {
       j.erreurs++;
       if (j.erreurs >= MAX_ERREURS) {
         j.elimine = true;
-        etat.message = { texte: '😈 Dommage ' + j.nom + ', ton pendu est terminé…', bad: true };
+        etat.message = {
+          par: par,
+          auteur: '😈 Dommage ' + j.nom + ', ton pendu est terminé…',
+          autre: '😵 ' + j.nom + ' est éliminé(e) !',
+          bad: true
+        };
       } else {
-        etat.message = { texte: '❄️ Raté, « ' + b.toUpperCase() + ' » n\'est pas dans la phrase ! Un trait de plus pour ' + j.nom + '.', bad: true };
+        etat.message = {
+          par: par,
+          auteur: '❄️ Raté, « ' + b.toUpperCase() + ' » n\'est pas dans la phrase ! Un trait de plus pour ' + j.nom + '.',
+          autre: '❄️ ' + j.nom + ' s\'est trompé(e) : son pendu grandit…',
+          bad: true
+        };
       }
     }
     if (!verifierFinEtat()) {
@@ -541,7 +563,12 @@
     if (normaliser(texte) === normaliser(PHRASE)) {
       etat.finie = true;
       etat.gagnant = par;
-      etat.message = { texte: '🎁 ' + etat.joueurs[par].nom + ' a trouvé la phrase complète !', bad: false };
+      etat.message = {
+        par: null,
+        auteur: '🎁 ' + etat.joueurs[par].nom + ' a trouvé la phrase complète !',
+        autre: '🎁 ' + etat.joueurs[par].nom + ' a trouvé la phrase complète !',
+        bad: false
+      };
       diffuser();
       return;
     }
@@ -549,7 +576,12 @@
     var j = etat.joueurs[par];
     j.erreurs++;
     if (j.erreurs >= MAX_ERREURS) j.elimine = true;
-    etat.message = { texte: '😬 Ce n\'est pas la bonne phrase ! Un trait de pendu de plus pour ' + j.nom + '.', bad: true };
+    etat.message = {
+      par: par,
+      auteur: '😬 Ce n\'est pas la bonne phrase ! Un trait de pendu de plus pour ' + j.nom + '.',
+      autre: '😬 ' + j.nom + ' a tenté la phrase… raté !',
+      bad: true
+    };
     if (!verifierFinEtat()) {
       etat.courant = prochainJoueurEtat();
     }
